@@ -1,0 +1,50 @@
+name: Spring Boot CI-CD (Build + Release)
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Setup Java
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Build with Maven
+      run: mvn clean package -DskipTests=false
+
+    - name: Upload JAR as Build Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: springboot-jar
+        path: target/*.jar
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download JAR from Build
+      uses: actions/download-artifact@v3
+      with:
+        name: springboot-jar
+        path: ./artifact
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: v1.${{ github.run_number }}
+        name: "Auto Release ${{ github.run_number }}"
+        draft: false
+        prerelease: false
+        files: ./artifact/*.jar
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
